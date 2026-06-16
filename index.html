@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UFC Fighter App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    
+    /* Cuando el body tenga la clase .claro, se aplican estos estilos automáticamente */
+body.claro {
+    background-color: #f3f4f6 !important;
+    color: #111111 !important;
+}
+
+body.claro #vista-home > div {
+    background-color: #e5e7eb !important;
+}
+
+body.claro .tarjeta-pelea, 
+body.claro .tarjeta-historial {
+    background-color: #ffffff !important;
+    border-color: #e5e7eb !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+}
+body.claro #btn-history {
+    border-color: #111 !important;
+    color: #111 !important;
+}
+    body { font-family: 'Roboto', sans-serif; background-color: #111; color: white; }
+    .font-ufc { font-family: 'Oswald', sans-serif; }
+    /* Esto agarra las tarjetas automáticas de tu script y las hace más altas */
+#news-grid > div {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    aspect-ratio: 3 / 4 !important; /* <--- ESTO LAS HACE MÁS ALTAS (Estilo retrato) */
+    width: 100% !important;
+    position: relative !important;
+    overflow: hidden !important;
+    background-color: #000000 !important;
+}
+
+/* Fuerza a las fotos a rellenar todo el nuevo espacio alto sin deformarse */
+#news-grid img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important; /* Recorta los costados para rellenar a lo alto */
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    z-index: 1 !important;
+}
+
+/* Asegura que los textos sigan apareciendo por encima de la foto */
+#news-grid div:not(.absolute) {
+    position: relative !important;
+    z-index: 2 !important;
+}
+/* Agrega sombra negra y gruesa a los textos de las noticias para mejorar la lectura */
+#news-grid h4, 
+#news-grid p, 
+#news-grid span {
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9) !important;
+}
+  </style>
+</head>
+<body>
+<button onclick="toggleDarkMode()" id="theme-btn" class="fixed top-6 left-6 w-12 h-12 rounded-full border border-gray-600 flex items-center justify-center bg-black bg-opacity-50 text-white hover:scale-105 transition-all z-[100] text-xl">
+  <i id="theme-icon" class="fa-solid fa-sun text-yellow-400"></i>
+</button>
+  <!-- BASE DE DATOS LOCAL: Editá acá todo lo que quieras -->
+  <script>
+    const database = {
+      "ilia topuria": {
+        nombre: "ILIA TOPURIA",
+        apodo: '"EL MATADOR"',
+        // Buscará la foto en tu carpeta local imagenes/
+        foto: "tupuria.png", 
+        audio: "audios/victoria-topuria.mp3",
+        division: "Ligero Division",
+        record: "17-0-0 [W-L-D]",
+        tags: ["Ligero Division", "#2 PFP", "Activo", "Title Holder"],
+        stats: { ko: 7, sub: 8, rounds: 10 },
+        lastFight: { 
+  evento: "UFC 317", 
+  rival: "TOPURIA VS OLIVEIRA", 
+  fecha: "JUN. 28, 2025",
+  img: "imagenes/peleas/topuria-oliveira.jpg", // Foto del careo
+  logo: "https://via.placeholder.com/80x30/000/fff?text=UFC+317" // O tu ruta local: "imagenes/logos/ufc317.png"
+},
+upcomingFight: { 
+  evento: "UFC FREEDOM 250", 
+  rival: "TOPURIA VS GAETHJE", 
+  fecha: "JUN. 14, 2026",
+  img: "imagenes/peleas/topuria-gaethje.jpg", // Foto del careo
+  logo: "https://via.placeholder.com/80x30/000/fff?text=FREEDOM" // O tu ruta local: "imagenes/logos/freedom250.png"
+},
+        // Editá las noticias de Ilia acá usando fotos de tu carpeta noticias/
+        noticias: [
+          { titulo: "UFC Freedom 250: Resultados Pesaje Oficial", img: "tupuria noticia 1.png" },
+          { titulo: "Topuria vs. Gaethje: Choque De Campeones", img: "tupuria noticia 2.png" },
+          { titulo: "Eventos Históricos: Camino a UFC Freedom 250", img: "tupuria noticia 3.png" },
+          { titulo: "UFC FREEDOM 250: PRIMEROS CRUCES EN CONFERENCIA", img: "tupuria noticia 4.png" }
+        ],
+        // Historial completo (poné todas las peleas que quieras)
+        historial: [
+          { rival: "TOPURIA VS OLIVEIRA", fecha: "Jun. 28, 2025", asalto: 1, hora: "2:27", metodo: "KO/TKO", img: "oliveira cara.png" },
+          { rival: "TOPURIA VS HOLLOWAY", fecha: "Oct. 26, 2024", asalto: 3, hora: "1:34", metodo: "KO/TKO", img: "holloway cara.png" },
+          { rival: "VOLKANOVSKI VS TOPURIA", fecha: "Feb. 18, 2024", asalto: 2, hora: "3:32", metodo: "KO/TKO", img:"volkanovski cara.png"},
+          { rival: "TOPURIA VS EMMETT", fecha: "Jun. 24, 2023", asalto: 5, hora: "5:00", metodo: "DEC", img:"emmett cara.png" },
+          { rival: "TOPURIA VS MITCHELL", fecha: "Dec. 10, 2022", asalto: 2, hora: "3:01", metodo: "SUB", img:"mitchell cara.png" },
+          { rival: "TOPURIA VS Herbert", fecha: "Jul. 10, 2021", asalto: 2, hora: "4:47", metodo: "KO/TKO", img:"herbert cara.png" },
+          { rival: "Hall vs Topuria", fecha: "Jul. 10, 2021", asalto: 1, hora: "4:47", metodo: "KO/TKO", img:"hall cara.png" },
+          { rival: "Topuria vs Jackson", fecha: "Dec. 6, 2020", asalto: 1, hora: "2:39", metodo: "KO/TKO", img:"jackson cara.png" },
+          { rival: "Zalal vs Topuria", fecha: "Oct. 10, 2020", asalto: 3, hora: "5:00", metodo: "DEC", img:"zalal cara.png" }
+        ]
+      },
+      "conor mcgregor": {
+        nombre: "CONOR MCGREGOR",
+        apodo: '"THE NOTORIOUS"',
+        foto: "mcgregor.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "tom aspinall": {
+        nombre: "Tom Aspinall",
+        apodo: '"THE NOTORIOUS"',
+        foto: "tom.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "justin gaethje": {
+        nombre: "Justin Gaethje",
+        apodo: '"THE NOTORIOUS"',
+        foto: "justin.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "paddy pimblett": {
+        nombre: "Paddy Pimblett",
+        apodo: '"THE NOTORIOUS"',
+        foto: "paddy.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "islam makhachev": {
+        nombre: "Islam Makhachev",
+        apodo: '"THE NOTORIOUS"',
+        foto: "makhachev.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "khamzat chimaev": {
+        nombre: "Khamzat Chimaev",
+        apodo: '"THE NOTORIOUS"',
+        foto: "chimaev.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "sean strickland": {
+        nombre: "Sean Strickland",
+        apodo: '"THE NOTORIOUS"',
+        foto: "strickland.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "charles oliveira": {
+        nombre: "Charles Oliveira",
+        apodo: '"THE NOTORIOUS"',
+        foto: "oliveira.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "oliveira 1.jpg" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "kevin vallejos": {
+        nombre: "Kevin Vallejos",
+        apodo: '"El Chino"',
+        foto: "vallejos.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Peso pluma Division",
+        record: "17-1-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 13, sub: 2, rounds: 9 },
+        lastFight: { evento: "UFC figth night", rival: "Emmett vs Vallejos", fecha: "Mar. 14, 2026" },
+        upcomingFight: { evento: "-", rival: "POR DEFINIR", fecha: "-" },
+        noticias: [
+          { titulo: "Kevin Vallejos: Reto A Yair Rodríguez", img: "vallejos 1.jpeg" },
+          { titulo: "Rahiki Vs. Hardwick: Pelea De La Noche", img: "vallejos 2.jpeg" },
+          { titulo: "Kevin Vallejos noquea a Emmet en 1er round", img: "vallejos 3.jpg" },
+          { titulo: "Kevin Vallejos: TKO Y Locura Argentina", img: "vallejos 4.jpeg" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "conor mcgregor": {
+        nombre: "CONOR MCGREGOR",
+        apodo: '"THE NOTORIOUS"',
+        foto: "mcgregor.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "conor mcgregor": {
+        nombre: "CONOR MCGREGOR",
+        apodo: '"THE NOTORIOUS"',
+        foto: "mcgregor.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "conor mcgregor": {
+        nombre: "CONOR MCGREGOR",
+        apodo: '"THE NOTORIOUS"',
+        foto: "mcgregor.png",
+        audio: "audios/victoria-conor.mp3",
+        division: "Wélter Division",
+        record: "22-6-0 [W-L-D]",
+        tags: ["Wélter Division", "Ex-Campeón", "Leyenda"],
+        stats: { ko: 19, sub: 1, rounds: 12 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "UFC 320", rival: "CHANDLER", fecha: "POR DEFINIR" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "McGregor 1.png" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "McGregor 2.png" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "McGregor 3.png" },
+          { titulo: "Minuto UFC español 2/25/15", img: "McGregor 4.png" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "alexander volkanovski": {
+        nombre: "Alexander Volkanovski",
+        apodo: '"The Great"',
+        foto: "volkanovski.png",
+        division: "Peso pluma Division",
+        record: "28-4-0 [W-L-D]",
+        tags: ["Peso pluma Division", "#3 PFP", "Activo", "Title Holder"],
+        stats: { ko: 13, sub: 3, rounds: 7 },
+        lastFight: { evento: "UFC 264", rival: "POIRIER", fecha: "JUL. 10, 2021" },
+        upcomingFight: { evento: "-", rival: "POR DEFINIR", fecha: "-" },
+        noticias: [
+          { titulo: "UFC 329 pelea gratis: Mcgregor vs holloway 1", img: "volkanovski 1.jpeg" },
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "volkanovski 2.jpeg" },
+          { titulo: "Conor McGregor: 13 Segundos Que Cambiaron UFC", img: "volkanovski 3.jpg" },
+          { titulo: "Minuto UFC español 2/25/15", img: "volkanovski 4.jpeg" }
+        ],
+        historial: [
+          { rival: "POIRIER VS MCGREGOR 3", fecha: "Jul. 10, 2021", asalto: 1, hora: "5:00", metodo: "TKO" },
+          { rival: "POIRIER VS MCGREGOR 2", fecha: "Jan. 24, 2021", asalto: 2, hora: "2:32", metodo: "KO" },
+          { rival: "MCGREGOR VS COWBOY", fecha: "Jan. 18, 2020", asalto: 1, hora: "0:40", metodo: "TKO" },
+          { rival: "NURMAGOMEDOV VS MCGREGOR", fecha: "Oct. 6, 2018", asalto: 4, hora: "3:03", metodo: "SUB" },
+          { rival: "MCGREGOR VS DIAZ 2", fecha: "Aug. 20, 2016", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "DIAZ VS MCGREGOR", fecha: "Mar. 5, 2016", asalto: 2, hora: "4:12", metodo: "SUB" }
+        ]
+      },
+      "max holloway": {
+        nombre: "MAX HOLLOWAY",
+        apodo: '"BLESSED"',
+        foto: "holloway.png",
+        audio: "audios/victoria-max.mp3",
+        division: "Pluma Division",
+        record: "26-8-0 [W-L-D]",
+        tags: ["Pluma Division", "BMF Champion", "Activo"],
+        stats: { ko: 12, sub: 2, rounds: 15 },
+        lastFight: { evento: "UFC 326", rival: "Holloway vs Oliveira", fecha: "Mar. 7, 2026" },
+        upcomingFight: { evento: "UFC 329", rival: "McGregor vs Holloway", fecha: "Jul. 11, 2026" },
+        noticias: [
+          { titulo: "McGregor Vs. Holloway 2: Estelar En UFC 329", img: "holloway 1.jpeg" },
+          { titulo: "Charles Oliveira Vence A Holloway Y Es Campeón BMF", img: "holloway 2.jpg" },
+          { titulo: "Cinturón BMF: El Linaje De Los Más Duros Del Octágono", img: "holloway 3.jpg" },
+          { titulo: "UFC 326: Euforia En Conferencia", img: "holloway 4.jpeg" }
+        ],
+        historial: [
+          { rival: "GAETHJE VS HOLLOWAY", fecha: "Apr. 13, 2024", asalto: 5, hora: "4:59", metodo: "KO/TKO" },
+          { rival: "HOLLOWAY VS ZOMBIE KOREANO", fecha: "Aug. 26, 2023", asalto: 3, hora: "0:23", metodo: "KO/TKO" },
+          { rival: "HOLLOWAY VS ALLEN", fecha: "Apr. 15, 2023", asalto: 5, hora: "5:00", metodo: "DEC" },
+          { rival: "VOLKANOVSKI VS HOLLOWAY 3", fecha: "Jul. 2, 2022", asalto: 5, hora: "5:00", metodo: "DEC" }
+        ]
+      }
+    };
+
+    let activeFighter = "ilia topuria";
+    let showAllFights = false;
+  </script>
+
+
+ <!-- HEADER CON LOGO, BUSCADOR MINIMALISTA Y SOMBRA PROYECTADA -->
+  <header class="w-full max-w-6xl mx-auto pr-4 pl-20 md:pl-4 mt-6 relative z-50 -mb-7">
+    <!-- Le sumamos 'shadow-[0_15px_30px_rgba(0,0,0,0.6)]' para lograr el efecto flotante exacto de image_a6a981.png -->
+    <div class="bg-white text-black h-14 flex items-center justify-between px-6 rounded border-b border-gray-200 shadow-[0_15px_30px_rgba(0,0,0,0.6)]">
+      
+      <!-- 1. LOGO DE LA UFC COMO IMAGEN (A LA IZQUIERDA) -->
+      <div class="flex items-center h-full">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/0/0d/UFC_logo.svg" alt="UFC Logo" class="h-5 md:h-6 object-contain select-none">
+      </div>
+
+      <!-- 2. BUSCADOR MINIMALISTA (A LA DERECHA) -->
+      <div class="relative w-full max-w-[200px] sm:max-w-xs flex items-center h-full justify-end">
+        <input type="text" id="search-input" placeholder="BUSCAR PELEADOR..." class="w-full bg-transparent py-2 pl-2 pr-8 text-black outline-none text-xs font-bold font-ufc uppercase tracking-wider text-right placeholder-gray-400">
+        <i class="fa-solid fa-magnifying-glass absolute right-1 text-gray-700 text-sm cursor-pointer hover:text-red-600 transition-colors" onclick="searchFighter()"></i>
+      </div>
+
+    </div>
+  </header>
+
+  <main id="vista-home" class="block">
+    <div class="bg-[#1a1a1a] p-6 relative min-h-[500px] overflow-visible">
+      <button onclick="playVictorySound()" class="absolute top-6 right-8 w-12 h-12 rounded-full border-2 border-white flex items-center justify-center bg-black bg-opacity-50 hover:scale-105 transition-all">
+        <i class="fa-solid fa-volume-high text-white"></i>
+      </button>
+
+      <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 items-center pt-8">
+        <div>
+          <div id="f-tags" class="flex flex-wrap gap-1 text-[10px] uppercase font-bold text-gray-400 mb-2"></div>
+          <h3 id="f-apodo" class="italic text-gray-400 font-ufc"></h3>
+          <h1 id="f-nombre" class="text-4xl md:text-5xl font-ufc font-bold tracking-wide mb-4"></h1>
+          <p id="f-division" class="text-xs font-bold text-gray-400"></p>
+          <p id="f-record" class="text-xs text-gray-400 mb-6"></p>
+
+          <div class="grid grid-cols-3 gap-2 border-t border-gray-700 pt-4">
+            <div class="text-center"><span id="s-ko" class="text-4xl font-ufc font-bold block"></span><span class="text-[9px] text-gray-400 uppercase block leading-tight">Victorias<br>por Nocaut</span></div>
+            <div class="text-center border-x border-gray-700"><span id="s-sub" class="text-4xl font-ufc font-bold block"></span><span class="text-[9px] text-gray-400 uppercase block leading-tight">Gana por<br>Sumisión</span></div>
+            <div class="text-center"><span id="s-rounds" class="text-4xl font-ufc font-bold block"></span><span class="text-[9px] text-gray-400 uppercase block leading-tight">Primeros Acabados<br>Redondos</span></div>
+          </div>
+        </div>
+        
+
+    <div class="relative w-full h-96 md:h-[430px] flex justify-center items-end" style="position: relative;">
+  <img id="f-foto" src="" alt="Peleador" 
+       onerror="this.src='https://via.placeholder.com/300x400/222/fff?text=Falta+Foto'" 
+       class="z-10 drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" 
+       style="position: absolute; bottom: -23px; height: 100%; width: auto; object-fit: contain;">
+</div>
+
+       <div class="space-y-4">
+  <div class="tarjeta-pelea bg-[#111] p-3 border border-gray-800 rounded flex justify-between items-center transition-all">
+    <div>
+      <span class="text-[9px] bg-red-600 px-1 font-bold text-white">LAST FIGHT</span>
+      <h4 id="lf-rival" class="font-ufc text-md mt-1"></h4>
+      <p id="lf-fecha" class="text-[10px] text-gray-500"></p>
+    </div>
+    <span class="text-xs font-bold text-red-500 font-ufc">VICTORIA</span>
+  </div>
+
+  <div class="tarjeta-pelea bg-[#111] p-3 border border-gray-800 rounded flex justify-between items-center transition-all">
+    <div>
+      <span class="text-[9px] bg-blue-600 px-1 font-bold text-white">UPCOMING FIGHT</span>
+      <h4 id="uf-rival" class="font-ufc text-md mt-1"></h4>
+      <p id="uf-fecha" class="text-[10px] text-gray-500"></p>
+    </div>
+    <span class="text-xs font-bold text-gray-400 font-ufc">PRÓXIMA</span>
+  </div>
+
+  <button onclick="cambiarVista('historial')" id="btn-history" class="w-full mt-4 bg-transparent border border-white p-2 text-xs font-ufc tracking-widest font-bold uppercase hover:bg-white hover:text-black transition-all">
+    VIEW FIGHT HISTORY
+  </button>
+</div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto p-6">
+      <h2 class="font-ufc text-xl font-bold tracking-wide uppercase mb-4">ATLETA DESTACADO</h2>
+      <div id="news-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4"></div>
+    </div>
+  </main>
+
+  <main id="vista-historial" class="hidden max-w-4xl mx-auto p-6">
+    <div class="mb-6">
+      <button onclick="cambiarVista('home')" class="text-3xl text-gray-400 hover:text-white transition-all">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+    </div>
+
+    <div id="history-list" class="space-y-4"></div>
+
+    <div class="text-center mt-8" id="container-carga-mas">
+      <button onclick="cargarTodasLasPeleas()" class="bg-transparent border border-gray-600 text-gray-400 px-8 py-2 text-xs font-bold uppercase hover:border-white hover:text-white transition-all">
+        CARGA MÁS
+      </button>
+    </div>
+  </main>
+
+  <script>
+    // Permitir buscar con la tecla enter
+    document.getElementById('search-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') searchFighter();
+    });
+
+    function render() {
+      const fighter = database[activeFighter];
+      if (!fighter) return;
+
+      document.getElementById('f-nombre').innerText = fighter.nombre;
+      document.getElementById('f-apodo').innerText = fighter.apodo;
+      document.getElementById('f-foto').src = fighter.foto;
+      document.getElementById('f-division').innerText = fighter.division;
+      document.getElementById('f-record').innerText = fighter.record;
+      
+      document.getElementById('f-tags').innerHTML = fighter.tags.map(t => `<span class="bg-gray-800 px-2 py-0.5">${t}</span>`).join('');
+      document.getElementById('s-ko').innerText = fighter.stats.ko;
+      document.getElementById('s-sub').innerText = fighter.stats.sub;
+      document.getElementById('s-rounds').innerText = fighter.stats.rounds;
+
+      document.getElementById('lf-rival').innerText = fighter.lastFight.rival;
+      document.getElementById('lf-fecha').innerText = fighter.lastFight.fecha;
+      document.getElementById('uf-rival').innerText = fighter.upcomingFight.rival;
+      document.getElementById('uf-fecha').innerText = fighter.upcomingFight.fecha;
+
+      const newsHtml = fighter.noticias.map(n => `
+        <div class="bg-[#1c1c1c] overflow-hidden border border-gray-800">
+          <img src="${n.img}" onerror="this.src='https://via.placeholder.com/400x250/222/fff?text=Falta+Imagen'" class="w-full h-40 object-cover">
+          <div class="p-3">
+            <p class="text-xs font-bold font-ufc text-white uppercase leading-tight">${n.titulo}</p>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('news-grid').innerHTML = newsHtml;
+
+      renderHistorial();
+    }
+
+    function renderHistorial() {
+      const fighter = database[activeFighter];
+      const peleasAMostrar = showAllFights ? fighter.historial : fighter.historial.slice(0, 3);
+
+      const historyHtml = peleasAMostrar.map(p => `
+  <div class="tarjeta-historial bg-[#181818] p-4 flex flex-col md:flex-row items-center md:items-start gap-6 border border-gray-800 rounded transition-all">
+          <!-- CONTENEDOR DE LA IMAGEN + ETIQUETA VICTORIA (IZQUIERDA) -->
+          <div class="relative w-full md:w-48 h-32 flex-shrink-0">
+            <img src="${p.img || ''}" onerror="this.src='https://via.placeholder.com/400x250/222/fff?text=UFC'" class="w-full h-full object-cover">
+            <div class="absolute bottom-0 left-0 bg-red-600 text-white font-bold text-[11px] px-3 py-1 font-ufc tracking-wider uppercase">
+              VICTORIA
+            </div>
+          </div>
+
+          <!-- CONTENEDOR DE INFORMACIÓN (DERECHA) -->
+          <div class="flex-1 w-full">
+            <h3 class="font-ufc text-2xl font-bold tracking-wide text-white uppercase leading-tight">${p.rival}</h3>
+            <p class="text-xs font-bold text-gray-500 mt-1">${p.fecha}</p>
+            
+            <!-- LÍNEA DIVISORIA GRIS -->
+            <div class="border-t border-gray-700 my-3 w-full"></div>
+            
+            <!-- TABLA DE ESTADÍSTICAS ALINEADA A LA IZQUIERDA -->
+            <div class="flex gap-8 text-left text-xs">
+              <div>
+                <span class="text-gray-500 block text-[10px] uppercase tracking-wider">Asalto</span>
+                <span class="font-bold text-lg font-ufc">${p.asalto}</span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-[10px] uppercase tracking-wider">Hora</span>
+                <span class="font-bold text-lg font-ufc">${p.hora}</span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-[10px] uppercase tracking-wider">Método</span>
+                <span class="font-bold text-lg font-ufc text-black bg-white px-1 md:bg-transparent md:text-white">${p.metodo}</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      `).join('');
+
+      document.getElementById('history-list').innerHTML = historyHtml;
+      document.getElementById('container-carga-mas').style.display = (showAllFights || fighter.historial.length <= 3) ? 'none' : 'block';
+    }
+
+    function searchFighter() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      if (database[query]) {
+        activeFighter = query;
+        showAllFights = false;
+        cambiarVista('home');
+        render();
+      } else {
+        alert("Peleador no encontrado. Intentá con 'ilia topuria', 'conor mcgregor' o 'max holloway'");
+      }
+    }
+
+    function cambiarVista(vista) {
+      if (vista === 'historial') {
+        document.getElementById('vista-home').classList.replace('block', 'hidden');
+        document.getElementById('vista-historial').classList.replace('hidden', 'block');
+      } else {
+        document.getElementById('vista-historial').classList.replace('block', 'hidden');
+        document.getElementById('vista-home').classList.replace('hidden', 'block');
+      }
+    }
+
+    function cargarTodasLasPeleas() {
+      showAllFights = true;
+      renderHistorial();
+    }
+
+   // 1. Dejamos el audio declarado acá afuera para que el navegador lo recuerde
+let victoriaAudio = null;
+
+function playVictorySound() {
+  // 2. Si no existe el objeto de audio, lo creamos por primera vez
+  if (!victoriaAudio) {
+    victoriaAudio = new Audio("Ruido champion.mp3"); // Poné acá el nombre de tu archivo
+    victoriaAudio.volume = 0.7; // Volumen al 70%
+  }
+
+  // 3. ¡EL TRUCO!: Si ya estaba sonando, lo pausamos y lo mandamos al segundo cero
+  victoriaAudio.pause();
+  victoriaAudio.currentTime = 0;
+
+  // 4. Lo reproducimos fresquito desde el inicio
+  victoriaAudio.play().catch(error => {
+    console.log("El navegador bloqueó el audio. Hacé un clic previo en la pantalla.", error);
+  });
+}
+let isDarkMode = true;
+
+function toggleDarkMode() {
+  const body = document.body;
+  const icon = document.getElementById('theme-icon');
+  const mainHome = document.querySelector('#vista-home > div');
+  const btnHistory = document.getElementById('btn-history');
+  
+  const tarjetasPelea = document.querySelectorAll('.tarjeta-pelea');
+  const tarjetasHistorial = document.querySelectorAll('.tarjeta-historial');
+
+  isDarkMode = !isDarkMode;
+
+  if (isDarkMode) {
+    body.style.backgroundColor = "#111";
+    body.style.color = "white";
+    if (mainHome) mainHome.style.backgroundColor = "#1a1a1a";
+    if (btnHistory) {
+      btnHistory.style.borderColor = "white";
+      btnHistory.style.color = "white";
+    }
+    
+    tarjetasPelea.forEach(t => {
+      t.style.backgroundColor = "#111";
+      t.style.borderColor = "#222";
+      t.style.boxShadow = "none";
+    });
+
+    tarjetasHistorial.forEach(t => {
+      t.style.backgroundColor = "#181818";
+      t.style.borderColor = "#222";
+      t.style.boxShadow = "none";
+      t.querySelectorAll('h3, p, span').forEach(el => {
+        el.style.setProperty('color', 'white', 'important');
+      });
+    });
+
+    icon.className = "fa-solid fa-sun text-yellow-400";
+
+  } else {
+    body.style.backgroundColor = "#f3f4f6"; 
+    body.style.color = "#111"; 
+    if (mainHome) mainHome.style.backgroundColor = "#e5e7eb";
+    if (btnHistory) {
+      btnHistory.style.borderColor = "#111";
+      btnHistory.style.color = "#111";
+    }
+    
+    tarjetasPelea.forEach(t => {
+      t.style.backgroundColor = "#ffffff";
+      t.style.borderColor = "#e5e7eb";
+      t.style.boxShadow = "0 10px 25px -5px rgba(0, 0, 0, 0.1)";
+    });
+
+    tarjetasHistorial.forEach(t => {
+      t.style.backgroundColor = "#ffffff";
+      t.style.borderColor = "#e5e7eb";
+      t.style.boxShadow = "0 10px 25px -5px rgba(0, 0, 0, 0.1)";
+      
+      t.querySelectorAll('h3, p, span').forEach(el => {
+        el.style.setProperty('color', '#111111', 'important');
+      });
+    });
+
+    icon.className = "fa-solid fa-moon text-indigo-500";
+  }
+}
+
+    render();
+  </script>
+</body>
+</html>
